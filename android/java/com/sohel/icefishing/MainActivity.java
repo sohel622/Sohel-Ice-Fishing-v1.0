@@ -216,6 +216,7 @@ public class MainActivity extends Activity {
 
         Bitmap wheelBmp;
         Bitmap[] fishBmp = new Bitmap[3];
+        Bitmap[] cardBmp = new Bitmap[3];
         Bitmap iceBmp;
 
         short[][] sounds;
@@ -257,6 +258,9 @@ public class MainActivity extends Activity {
             fishBmp[0] = loadBitmap("blue_fish.png");
             fishBmp[1] = loadBitmap("orange_fish.png");
             fishBmp[2] = loadBitmap("red_fish.png");
+            cardBmp[0] = loadBitmap("card_blue.png");
+            cardBmp[1] = loadBitmap("card_orange.png");
+            cardBmp[2] = loadBitmap("card_red.png");
             iceBmp = loadBitmap("ice_cube.png");
 
             wheel = nativeWheel();
@@ -311,13 +315,15 @@ public class MainActivity extends Activity {
             rWhite = new RectF(m, top11, m + w11, top11 + h11);
             rLight = new RectF(m + w11 + 10f, top11, VW - m, top11 + h11);
 
-            // three fish cards
+            // three fish cards (artwork aspect 312 x 317)
             float topF = 0.625f * VH;
-            float hF = 0.15625f * VH;
+            float bandH = 0.15625f * VH;
             float wF = (VW - 2f * m - 16f) / 3f;
+            float hF = wF * 317f / 312f;
+            float yF = topF + (bandH - hF) / 2f;
             for (int i = 0; i < 3; i++) {
                 float x = m + i * (wF + 8f);
-                rFish[i] = new RectF(x, topF, x + wF, topF + hF);
+                rFish[i] = new RectF(x, yF, x + wF, yF + hF);
             }
 
             // all bonuses
@@ -1455,50 +1461,57 @@ public class MainActivity extends Activity {
         void drawFishCard(Canvas canvas, RectF r, int fishIdx, int fill, int border,
                           long betAmount) {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setShader(new LinearGradient(r.left, r.top, r.left, r.bottom,
-                    fill, border, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(r, 12f, 12f, p);
-            p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2.5f);
-            p.setColor(0xFFEAF7FF);
-            canvas.drawRoundRect(r, 12f, 12f, p);
-            p.setStyle(Paint.Style.FILL);
+            Bitmap art = cardBmp[fishIdx];
 
-            // fish picture on the right
-            if (fishBmp[fishIdx] != null) {
-                float fw = r.width() * 0.52f;
-                RectF d = new RectF(r.right - fw - 2f, r.top + 6f, r.right - 2f, r.top + 6f + fw);
+            if (art != null) {
+                // card artwork (LIL' BLUES / BIG ORANGES / HUGE REDS)
+                canvas.save();
+                Path clip = new Path();
+                clip.addRoundRect(r, 12f, 12f, Path.Direction.CW);
+                canvas.clipPath(clip);
                 Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-                canvas.drawBitmap(fishBmp[fishIdx], null, d, bp);
+                canvas.drawBitmap(art, null, r, bp);
+                canvas.restore();
+
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f);
+                p.setColor(0xFFEAF7FF);
+                canvas.drawRoundRect(r, 12f, 12f, p);
+                p.setStyle(Paint.Style.FILL);
+            } else {
+                // fallback when the artwork is missing
+                p.setShader(new LinearGradient(r.left, r.top, r.left, r.bottom,
+                        fill, border, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(r, 12f, 12f, p);
+                p.setShader(null);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f);
+                p.setColor(0xFFEAF7FF);
+                canvas.drawRoundRect(r, 12f, 12f, p);
+                p.setStyle(Paint.Style.FILL);
+
+                Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                tp.setTypeface(Typeface.DEFAULT_BOLD);
+                tp.setTextAlign(Paint.Align.CENTER);
+                tp.setColor(0xFFFFFFFF);
+                tp.setTextSize(15f);
+                canvas.drawText(CARD_L1[fishIdx], r.centerX(), r.top + 44f, tp);
+                canvas.drawText(CARD_L2[fishIdx], r.centerX(), r.top + 62f, tp);
             }
 
-            // big name, two lines, on the left
-            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
-            tp.setTypeface(Typeface.DEFAULT_BOLD);
-            tp.setTextAlign(Paint.Align.LEFT);
-            tp.setColor(0xFFFFFFFF);
-            tp.setShadowLayer(4f, 0f, 2f, 0xFF10293B);
-            tp.setTextSize(15f);
-            canvas.drawText(CARD_L1[fishIdx], r.left + 8f, r.top + 44f, tp);
-            tp.setTextSize(15f);
-            canvas.drawText(CARD_L2[fishIdx], r.left + 8f, r.top + 62f, tp);
-            tp.clearShadowLayer();
-
-            // BONUS strip
-            RectF strip = new RectF(r.left + 6f, r.bottom - 24f, r.right - 6f, r.bottom - 6f);
-            p.setColor(0x33FFFFFF);
-            canvas.drawRoundRect(strip, 6f, 6f, p);
-
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(Typeface.DEFAULT_BOLD);
-            p.setTextSize(10.5f);
-            p.setColor(0xFFFFFFFF);
+            // bet amount sits on the BONUS strip
             if (betAmount > 0) {
+                RectF strip = new RectF(r.left + r.width() * 0.16f,
+                        r.bottom - r.height() * 0.125f,
+                        r.right - r.width() * 0.16f,
+                        r.bottom - r.height() * 0.018f);
                 p.setColor(0xFFFFD54A);
+                canvas.drawRoundRect(strip, 5f, 5f, p);
+                p.setColor(0xFF1B2A38);
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTypeface(Typeface.DEFAULT_BOLD);
+                p.setTextSize(10.5f);
                 canvas.drawText("BET " + betAmount, strip.centerX(), strip.centerY() + 4f, p);
-            } else {
-                canvas.drawText("BONUS", strip.centerX(), strip.centerY() + 4f, p);
             }
         }
 

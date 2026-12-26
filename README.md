@@ -1,11 +1,11 @@
-# Sohel Ice Fishing v1.1
+# Sohel Ice Fishing v1.2
 
 A single-player ice wheel game for Android — **free coins only, no real money, no internet, no permissions**.
 
 - Package: `com.sohel.icefishing`
-- Version: 1.1 (versionCode 2)
+- Version: 1.2 (versionCode 3)
 - minSdk 24, targetSdk 34, portrait, fullscreen, arm64-v8a
-- APK: `dist/Sohel_Ice_Fishing_v1_1.apk` (built by the script below)
+- APK: `dist/Sohel_Ice_Fishing_v1_2.apk` (built by the script below)
 
 ## What is in the box
 
@@ -19,7 +19,7 @@ A single-player ice wheel game for Android — **free coins only, no real money,
 | `scripts/build_android.sh` | one-command APK build (no Gradle) |
 | `scripts/test_core.sh` | desktop autotest for the C++ core |
 | `tests/test_core.cpp` | the autotest itself (113 checks) |
-| `assets/`, `res/` | generated PNG artwork + `res/raw/voice_*.mp3` (Bengali presenter voice, Sarvam TTS) |
+| `assets/`, `res/` | generated PNG artwork (fish, ice cube, `card_*.png` card art) + `res/raw/voice_*.mp3` (Bengali presenter voice, Sarvam TTS) |
 | `CMakeLists.txt` | builds `libicefishing.so` for arm64-v8a |
 | `keystore/` | **private** signing keystore + `keystore.properties` — git-ignored, never commit |
 
@@ -93,3 +93,4 @@ the new APK installs over the old one. Raise `VERSION_CODE` in the script for ea
 |---|---|---|
 | 1.0 | 1 | first build: 54-segment wheel, badge, undo/double/all-bonuses, refill, save/load, sounds |
 | 1.1 | 2 | splash screen, picture-style layout, Bengali presenter voice, win feed, menu, fish names LIL' BLUES / BIG ORANGES / HUGE REDS |
+| 1.2 | 3 | the three bet cards now use the supplied card artwork (LIL' BLUES / BIG ORANGES / HUGE REDS), BET amount drawn on the BONUS strip |

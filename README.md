@@ -1,11 +1,11 @@
-# Sohel Ice Fishing v1.0
+# Sohel Ice Fishing v1.1
 
 A single-player ice wheel game for Android — **free coins only, no real money, no internet, no permissions**.
 
 - Package: `com.sohel.icefishing`
-- Version: 1.0 (versionCode 1)
+- Version: 1.1 (versionCode 2)
 - minSdk 24, targetSdk 34, portrait, fullscreen, arm64-v8a
-- APK: `dist/Sohel_Ice_Fishing_v1_0.apk` (built by the script below)
+- APK: `dist/Sohel_Ice_Fishing_v1_1.apk` (built by the script below)
 
 ## What is in the box
 
@@ -19,7 +19,7 @@ A single-player ice wheel game for Android — **free coins only, no real money,
 | `scripts/build_android.sh` | one-command APK build (no Gradle) |
 | `scripts/test_core.sh` | desktop autotest for the C++ core |
 | `tests/test_core.cpp` | the autotest itself (113 checks) |
-| `assets/`, `res/` | generated PNG artwork |
+| `assets/`, `res/` | generated PNG artwork + `res/raw/voice_*.mp3` (Bengali presenter voice, Sarvam TTS) |
 | `CMakeLists.txt` | builds `libicefishing.so` for arm64-v8a |
 | `keystore/` | **private** signing keystore + `keystore.properties` — git-ignored, never commit |
 
@@ -47,6 +47,22 @@ The wheel has **54 segments**:
   settle -> result banner -> next round starts by itself. The last 14 results sit in the history strip.
 - Balance, history, the current in-round bets and the sound setting are saved to SharedPreferences, so
   closing the app in the middle of betting loses nothing.
+
+## What is new in 1.1
+
+- **Splash screen**: on start the word **SOHEL** appears on an ice-blue screen for 2 seconds.
+- **Layout redone to match the reference picture**: presenter box top-left, win-feed list, green countdown
+  ring top-right, ice wheel with snowflake wedges and fish names written along the wedges,
+  big "PLACE YOUR BETS" over the wheel, history dots, white / light-blue 1:1 buttons with the fish-tail
+  icon, three fish cards with a BONUS strip, ALL BONUSES with a chip icon, circular bottom controls
+  (spin, UNDO, chip, x2 DOUBLE, menu), Total Bet / Balance line.
+- **Fish names**: LIL' BLUES (blue, 5x), BIG ORANGES (orange, 15x), HUGE REDS (red, 50x).
+- **Presenter**: a small cartoon presenter in the top-left box whose mouth moves while a **Bengali voice**
+  announces the round ("বাজি ধরুন", "চাকা ঘুরছে", "লিল ব্লুজ" ...). Voice clips are in `res/raw`.
+- **Win feed**: decorative list of other players' coin wins (fake names, coin amounts - no ₹).
+- **Menu** (bottom right): HOW TO PLAY, REFILL +10,000, RESET GAME.
+- Chip button in the bottom centre cycles 10 -> 50 -> 100 -> 500.
+- The red speaker dot at the left of the history row is the SOUND on/off button.
 
 ## Build the APK
 
@@ -76,3 +92,4 @@ the new APK installs over the old one. Raise `VERSION_CODE` in the script for ea
 | version | versionCode | notes |
 |---|---|---|
 | 1.0 | 1 | first build: 54-segment wheel, badge, undo/double/all-bonuses, refill, save/load, sounds |
+| 1.1 | 2 | splash screen, picture-style layout, Bengali presenter voice, win feed, menu, fish names LIL' BLUES / BIG ORANGES / HUGE REDS |

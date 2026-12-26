@@ -50,6 +50,10 @@ JNIEXPORT void JNICALL Java_com_sohel_icefishing_MainActivity_nativeFree(JNIEnv*
     g_game = nullptr;
 }
 
+JNIEXPORT void JNICALL Java_com_sohel_icefishing_MainActivity_nativeReset(JNIEnv*, jobject) {
+    game().reset();
+}
+
 JNIEXPORT jlong JNICALL Java_com_sohel_icefishing_MainActivity_nativeBalance(JNIEnv*, jobject) {
     return game().balance();
 }

@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     public native long[] nativeSpinAt(int segment);
     public native String nativeSave();
     public native int nativeLoad(String text);
+    public native int nativeAddWin(long amount);
 
     private SharedPreferences prefs;
     private GameView gameView;
@@ -131,6 +132,7 @@ public class MainActivity extends Activity {
         static final int PHASE_BET = 0;
         static final int PHASE_SPIN = 1;
         static final int PHASE_RESULT = 2;
+        static final int PHASE_BONUS = 4;
 
         static final float SPLASH_SECONDS = 2f;
         static final float BET_SECONDS = 10f;
@@ -159,16 +161,32 @@ public class MainActivity extends Activity {
         static final int V_NOWIN = 8;
         static final int V_WIN = 9;
         static final int V_BIGWIN = 10;
+        static final int V_CHAT1 = 11;
+        static final int V_CHAT2 = 12;
+        static final int V_CHAT3 = 13;
+        static final int V_CHAT4 = 14;
+        static final int V_CHAT5 = 15;
+        static final int V_CHAT6 = 16;
+        static final int V_BONUS = 17;
+        static final int V_HELI = 18;
+        static final int V_JET = 19;
+        static final int V_ROBOT = 20;
+        static final int V_BIGFISH = 21;
 
         final int[] voiceRes = {
                 R.raw.voice_round, R.raw.voice_hurry, R.raw.voice_spin,
                 R.raw.voice_blue, R.raw.voice_orange, R.raw.voice_red,
                 R.raw.voice_white, R.raw.voice_lightblue, R.raw.voice_nowin,
-                R.raw.voice_win, R.raw.voice_bigwin
+                R.raw.voice_win, R.raw.voice_bigwin,
+                R.raw.voice_chat1, R.raw.voice_chat2, R.raw.voice_chat3,
+                R.raw.voice_chat4, R.raw.voice_chat5, R.raw.voice_chat6,
+                R.raw.voice_bonus, R.raw.voice_heli, R.raw.voice_jet,
+                R.raw.voice_robot, R.raw.voice_bigfish
         };
-        final float[] voiceLen = {2.2f, 2.7f, 1.4f, 2.6f, 2.3f, 2.0f, 0.6f, 1.0f, 3.1f, 1.2f, 1.5f};
+        final float[] voiceLen = {2.2f, 2.7f, 1.4f, 2.6f, 2.3f, 2.0f, 0.6f, 1.0f, 3.1f, 1.2f, 1.5f,
+                2.5f, 3.9f, 1.4f, 2.6f, 3.2f, 5.0f, 2.2f, 1.2f, 1.0f, 4.2f, 2.4f};
 
-        final int[] SEG_COLOR = {0xFFF4FBFF, 0xFFB3D9EE, 0xFF2F7FD0, 0xFFE8932A, 0xFFC0392B};
+        final int[] SEG_COLOR = {0xFFF4FAFD, 0xFF8FB6C9, 0xFF2F7FD0, 0xFFE8932A, 0xFFC0392B};
         final String[] TYPE_NAME = {"WHITE 1:1", "LIGHT BLUE 1:1", "LIL' BLUES", "BIG ORANGES", "HUGE REDS"};
         final String[] CARD_L1 = {"LIL'", "BIG", "HUGE"};
         final String[] CARD_L2 = {"BLUES", "ORANGES", "REDS"};
@@ -221,7 +239,7 @@ public class MainActivity extends Activity {
 
         short[][] sounds;
         SoundPool voicePool;
-        int[] voiceIds = new int[11];
+        int[] voiceIds = new int[22];
         long talkingUntil = 0L;
 
         final Handler handler = new Handler(Looper.getMainLooper());
@@ -237,6 +255,24 @@ public class MainActivity extends Activity {
         long feedTotal = 16492406L;
         long feedCount = 13232L;
         long feedNextAt = 0L;
+
+        // ---- bonus round (underwater fish catch) ----
+        static final int BONUS_N = 15;
+        final float[] bX = new float[BONUS_N];
+        final float[] bY = new float[BONUS_N];
+        final float[] bVX = new float[BONUS_N];
+        final float[] bVY = new float[BONUS_N];
+        final int[] bPrize = new int[BONUS_N];
+        final int[] bKind = new int[BONUS_N];   // 0 small, 1 medium, 2 big, 3 heli, 4 jet, 5 robot
+        int bonusType = 2;
+        long bonusBet = 0;
+        boolean bonusPicked = false;
+        int bonusPickIdx = -1;
+        long bonusWin = 0;
+        long bonusEndAt = 0;
+        long bonusLastNanos = 0;
+        long[] betBeforeSpin = new long[5];
+        long nextChatterAt = 0;
 
         final ArrayList<Particle> particles = new ArrayList<>();
         long lastFrameNanos = 0L;
@@ -479,22 +515,26 @@ public class MainActivity extends Activity {
                         (float) Math.sin(a) * R * 0.905f, lp);
             }
 
-            // ---- snowflake icons on the plain wedges ----
+            // ---- little leaf icons on the plain wedges (like the reference wheel) ----
             for (int i = 0; i < 54; i++) {
                 if (wheel[i] > 1) continue;
                 c.save();
                 c.rotate(-90f + i * segDeg);
                 Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
-                sp.setStyle(Paint.Style.STROKE);
-                sp.setStrokeWidth(R * 0.008f);
-                sp.setColor(wheel[i] == 0 ? 0x55A9D6F0 : 0x88FFFFFF);
+                sp.setColor(wheel[i] == 0 ? 0x77A9D6F0 : 0xCCFFFFFF);
                 float sx = R * 0.74f;
-                float sr = R * 0.032f;
-                for (int a = 0; a < 3; a++) {
-                    double ang = Math.toRadians(a * 60);
-                    c.drawLine(sx - (float) Math.cos(ang) * sr, -(float) Math.sin(ang) * sr,
-                            sx + (float) Math.cos(ang) * sr, (float) Math.sin(ang) * sr, sp);
-                }
+                float lh = R * 0.030f;
+                float lw = R * 0.016f;
+                c.save();
+                c.translate(sx, 0f);
+                c.rotate(-32f);
+                c.drawOval(new RectF(-lh, -lw, lh, lw), sp);
+                c.restore();
+                c.save();
+                c.translate(sx, 0f);
+                c.rotate(32f);
+                c.drawOval(new RectF(-lh, -lw, lh, lw), sp);
+                c.restore();
                 c.restore();
             }
 
@@ -670,6 +710,7 @@ public class MainActivity extends Activity {
         // ---------------------------------------------------------------
         void startSpin(long now) {
             if (phase != PHASE_BET) return;
+            betBeforeSpin = bets.clone();
             spinRes = nativeSpin();
             int seg = (int) spinRes[0];
 
@@ -721,7 +762,95 @@ public class MainActivity extends Activity {
             } else {
                 sfx(SND_LOSE);
             }
+
+            if (type >= 2) {
+                startBonus(type, now);   // fish wedge -> underwater bonus round
+            }
             saveNow();
+        }
+
+        // ---------------------------------------------------------------
+        //  bonus round: underwater fish catch
+        // ---------------------------------------------------------------
+        void startBonus(int type, long now) {
+            bonusType = type;
+            bonusBet = betBeforeSpin[type];
+            bonusPicked = false;
+            bonusPickIdx = -1;
+            bonusWin = 0;
+            bonusLastNanos = now;
+
+            int[] pool = {2, 3, 4, 4, 5, 5, 8, 10, 10, 15, 20, 30, 50, 100, 250};
+            for (int i = pool.length - 1; i > 0; i--) {
+                int j = rnd.nextInt(i + 1);
+                int t = pool[i];
+                pool[i] = pool[j];
+                pool[j] = t;
+            }
+            for (int i = 0; i < BONUS_N; i++) {
+                bPrize[i] = pool[i];
+                bKind[i] = pool[i] >= 250 ? 5 : pool[i] >= 100 ? 4 : pool[i] >= 50 ? 3
+                        : pool[i] >= 20 ? 2 : pool[i] >= 8 ? 1 : 0;
+                float sz = bonusFishSize(i);
+                bX[i] = sz + rnd.nextFloat() * (VW - 2f * sz);
+                bY[i] = 0.24f * VH + rnd.nextFloat() * 0.52f * VH;
+                float sp = 24f + rnd.nextFloat() * 42f;
+                bVX[i] = (rnd.nextBoolean() ? 1f : -1f) * sp;
+                bVY[i] = (rnd.nextFloat() - 0.5f) * 18f;
+            }
+            phase = PHASE_BONUS;
+            phaseStartNanos = now;
+            speak(V_BONUS);
+            sfx(SND_BIGWIN);
+        }
+
+        float bonusFishSize(int i) {
+            switch (bKind[i]) {
+                case 0: return 26f;
+                case 1: return 32f;
+                case 2: return 42f;
+                case 3: return 34f;
+                case 4: return 34f;
+                default: return 40f;
+            }
+        }
+
+        void pickBonus(int i) {
+            bonusPicked = true;
+            bonusPickIdx = i;
+            bonusWin = bonusBet * bPrize[i];
+            if (bonusWin > 0) nativeAddWin(bonusWin);
+            refresh();
+            saveNow();
+            bonusEndAt = System.nanoTime() + 3600000000L;
+            int k = bKind[i];
+            if (k == 5) speak(V_ROBOT);
+            else if (k == 4) speak(V_JET);
+            else if (k == 3) speak(V_HELI);
+            else if (k >= 1) speak(V_BIGFISH);
+            sfx(k >= 2 ? SND_BIGWIN : SND_WIN);
+        }
+
+        void updateBonus(long now) {
+            float dt = bonusLastNanos == 0L ? 0f : (now - bonusLastNanos) / 1e9f;
+            if (dt > 0.05f) dt = 0.05f;
+            bonusLastNanos = now;
+            if (!bonusPicked) {
+                for (int i = 0; i < BONUS_N; i++) {
+                    float sz = bonusFishSize(i);
+                    bX[i] += bVX[i] * dt;
+                    bY[i] += bVY[i] * dt;
+                    if (bX[i] < sz) { bX[i] = sz; bVX[i] = Math.abs(bVX[i]); }
+                    if (bX[i] > VW - sz) { bX[i] = VW - sz; bVX[i] = -Math.abs(bVX[i]); }
+                    if (bY[i] < 0.22f * VH + sz) { bY[i] = 0.22f * VH + sz; bVY[i] = Math.abs(bVY[i]); }
+                    if (bY[i] > 0.84f * VH - sz) { bY[i] = 0.84f * VH - sz; bVY[i] = -Math.abs(bVY[i]); }
+                }
+            } else if (now >= bonusEndAt) {
+                phase = PHASE_RESULT;
+                phaseStartNanos = now;
+                lastBeepSec = -1;
+                hurrySaid = false;
+            }
         }
 
         int segAtPointer(float rot) {
@@ -740,6 +869,7 @@ public class MainActivity extends Activity {
                     phaseStartNanos = now;
                     lastBeepSec = -1;
                     hurrySaid = false;
+                    nextChatterAt = now + 4000000000L;
                     speak(V_ROUND);
                 }
                 return;
@@ -763,6 +893,12 @@ public class MainActivity extends Activity {
                     hurrySaid = true;
                     speak(V_HURRY);
                 }
+                // the presenter keeps talking on her own during betting
+                if (now > nextChatterAt && now > talkingUntil) {
+                    int[] chat = {V_CHAT1, V_CHAT2, V_CHAT3, V_CHAT4, V_CHAT5, V_CHAT6};
+                    speak(chat[rnd.nextInt(chat.length)]);
+                    nextChatterAt = now + 5000000000L + (long) (rnd.nextFloat() * 4000000000L);
+                }
             } else if (phase == PHASE_SPIN) {
                 float p = (now - spinStartNanos) / 1e9f / SPIN_SECONDS;
                 if (p > 1f) p = 1f;
@@ -782,6 +918,8 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (p >= 1f) endSpin(now);
+            } else if (phase == PHASE_BONUS) {
+                updateBonus(now);
             } else {
                 float elapsed = (now - phaseStartNanos) / 1e9f;
                 if (elapsed >= RESULT_SECONDS) {
@@ -789,6 +927,7 @@ public class MainActivity extends Activity {
                     phaseStartNanos = now;
                     lastBeepSec = -1;
                     hurrySaid = false;
+                    nextChatterAt = now + 4000000000L;
                     refresh();
                     speak(V_ROUND);
                 }
@@ -873,6 +1012,18 @@ public class MainActivity extends Activity {
 
             if (howtoOpen) {
                 howtoOpen = false;
+                return;
+            }
+            if (phase == PHASE_BONUS) {
+                if (!bonusPicked) {
+                    for (int i = 0; i < BONUS_N; i++) {
+                        float sz = bonusFishSize(i) * 0.62f;
+                        if (Math.abs(x - bX[i]) < sz && Math.abs(y - bY[i]) < sz) {
+                            pickBonus(i);
+                            return;
+                        }
+                    }
+                }
                 return;
             }
             if (menuOpen) {
@@ -1007,6 +1158,12 @@ public class MainActivity extends Activity {
                 postInvalidateDelayed(16L);
                 return;
             }
+            if (phase == PHASE_BONUS) {
+                drawBonus(canvas, now);
+                canvas.restore();
+                postInvalidateOnAnimation();
+                return;
+            }
 
             drawBackground(canvas);
             drawWheel(canvas);
@@ -1028,6 +1185,183 @@ public class MainActivity extends Activity {
                 postInvalidateOnAnimation();
             } else {
                 postInvalidateDelayed(33L);
+            }
+        }
+
+        void drawBonus(Canvas canvas, long now) {
+            Paint p = new Paint();
+            p.setShader(new LinearGradient(0f, 0f, 0f, VH, 0xFF1E74A8, 0xFF04213A,
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, VW, VH, p);
+            p.setShader(null);
+
+            // light rays from the surface
+            p.setColor(0x14FFFFFF);
+            for (int i = 0; i < 5; i++) {
+                Path ray = new Path();
+                float x0 = 20f + i * 72f;
+                ray.moveTo(x0, 0f);
+                ray.lineTo(x0 + 26f, 0f);
+                ray.lineTo(x0 + 95f, VH * 0.78f);
+                ray.lineTo(x0 - 5f, VH * 0.78f);
+                ray.close();
+                canvas.drawPath(ray, p);
+            }
+
+            // bubbles
+            p.setColor(0x33FFFFFF);
+            for (int i = 0; i < 18; i++) {
+                float t = ((now / 1e9f) * (18 + i * 3) + i * 41) % (VH * 0.9f);
+                float bx2 = 16f + (i * 53 % 330);
+                canvas.drawCircle(bx2, VH * 0.92f - t, 1.8f + (i % 3), p);
+            }
+
+            // sand
+            p.setColor(0xFFD9C48A);
+            Path sand = new Path();
+            sand.moveTo(0f, VH);
+            sand.lineTo(0f, VH * 0.90f);
+            sand.quadTo(VW * 0.5f, VH * 0.86f, VW, VH * 0.90f);
+            sand.lineTo(VW, VH);
+            sand.close();
+            canvas.drawPath(sand, p);
+
+            // seaweed
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(3f);
+            p.setColor(0xFF2E8B57);
+            for (int i = 0; i < 6; i++) {
+                float sx = 18f + i * 64f;
+                Path weed = new Path();
+                weed.moveTo(sx, VH * 0.905f);
+                weed.quadTo(sx + 9f * (float) Math.sin(now / 7e8 + i), VH * 0.85f,
+                        sx, VH * 0.80f);
+                canvas.drawPath(weed, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+
+            // fish
+            Bitmap f = fishBmp[bonusType - 2];
+            Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            for (int i = 0; i < BONUS_N; i++) {
+                if (bonusPicked && i != bonusPickIdx) continue;
+                float sz = bonusFishSize(i);
+                canvas.save();
+                canvas.translate(bX[i], bY[i]);
+                if (bVX[i] < 0) canvas.scale(-1f, 1f);
+                if (f != null) {
+                    canvas.drawBitmap(f, null, new RectF(-sz, -sz, sz, sz), bp);
+                } else {
+                    p.setColor(0xFF3E9FE0);
+                    canvas.drawCircle(0f, 0f, sz * 0.5f, p);
+                }
+                canvas.restore();
+            }
+
+            // header
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tp.setTextAlign(Paint.Align.CENTER);
+            tp.setTypeface(Typeface.DEFAULT_BOLD);
+            tp.setTextSize(20f);
+            tp.setColor(0xFFFFFFFF);
+            tp.setShadowLayer(5f, 0f, 2f, 0xFF04203A);
+            canvas.drawText("BONUS", VW / 2f, 0.115f * VH, tp);
+            tp.setTextSize(11f);
+            tp.clearShadowLayer();
+            tp.setColor(0xFFBEE6FA);
+            canvas.drawText(bonusPicked ? "" : "TAP A FISH TO CATCH IT", VW / 2f,
+                    0.145f * VH, tp);
+
+            if (!bonusPicked) return;
+
+            int i = bonusPickIdx;
+            int k = bKind[i];
+            int mult = bPrize[i];
+
+            p.setColor(0xCC041E33);
+            canvas.drawRect(0f, 0f, VW, VH, p);
+
+            if (k >= 3) {
+                drawVehicle(canvas, k, VW / 2f, 0.34f * VH, 120f, now);
+            } else if (f != null) {
+                canvas.save();
+                canvas.translate(VW / 2f, 0.34f * VH);
+                canvas.drawBitmap(f, null, new RectF(-70f, -70f, 70f, 70f), bp);
+                canvas.restore();
+            }
+
+            tp.setShadowLayer(6f, 0f, 3f, 0xFF04203A);
+            tp.setTextSize(46f);
+            tp.setColor(0xFFFFD54A);
+            canvas.drawText("x" + mult, VW / 2f, 0.55f * VH, tp);
+
+            tp.setTextSize(13f);
+            tp.setColor(0xFFEAF7FF);
+            canvas.drawText(k == 5 ? "ROBOT" : k == 4 ? "FIGHTER JET" : k == 3 ? "HELICOPTER"
+                    : k == 2 ? "BIG FISH" : k == 1 ? "MEDIUM FISH" : "SMALL FISH",
+                    VW / 2f, 0.59f * VH, tp);
+
+            tp.setShadowLayer(4f, 0f, 2f, 0xFF04203A);
+            tp.setTextSize(20f);
+            tp.setColor(0xFFFFFFFF);
+            if (bonusWin > 0) {
+                canvas.drawText("+" + bonusWin + " COINS", VW / 2f, 0.66f * VH, tp);
+            } else {
+                tp.setTextSize(13f);
+                canvas.drawText("NO BET ON " + TYPE_NAME[bonusType], VW / 2f, 0.66f * VH, tp);
+            }
+        }
+
+        void drawVehicle(Canvas canvas, int kind, float cx2, float cy2, float s, long now) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if (kind == 3) {          // helicopter
+                p.setColor(0xFFEAF7FF);
+                canvas.drawOval(new RectF(cx2 - s * 0.50f, cy2 - s * 0.20f,
+                        cx2 + s * 0.30f, cy2 + s * 0.22f), p);
+                canvas.drawRect(cx2 + s * 0.26f, cy2 - s * 0.08f, cx2 + s * 0.85f,
+                        cy2 + s * 0.04f, p);
+                p.setColor(0xFF9FD8F5);
+                float spin = (float) Math.abs(Math.sin(now / 9e7));
+                canvas.drawRect(cx2 - s * (0.6f + 0.25f * spin), cy2 - s * 0.42f,
+                        cx2 + s * (0.4f + 0.25f * spin), cy2 - s * 0.36f, p);
+                canvas.drawRect(cx2 - s * 0.03f, cy2 - s * 0.36f, cx2 + s * 0.03f,
+                        cy2 - s * 0.20f, p);
+                p.setColor(0xFF1B3B55);
+                canvas.drawCircle(cx2 + s * 0.05f, cy2 - s * 0.02f, s * 0.10f, p);
+                canvas.drawRect(cx2 - s * 0.45f, cy2 + s * 0.24f, cx2 + s * 0.25f,
+                        cy2 + s * 0.30f, p);
+            } else if (kind == 4) {   // fighter jet
+                Path jet = new Path();
+                jet.moveTo(cx2, cy2 - s * 0.60f);
+                jet.lineTo(cx2 + s * 0.20f, cy2 + s * 0.05f);
+                jet.lineTo(cx2 + s * 0.80f, cy2 + s * 0.28f);
+                jet.lineTo(cx2 + s * 0.20f, cy2 + s * 0.32f);
+                jet.lineTo(cx2 + s * 0.12f, cy2 + s * 0.55f);
+                jet.lineTo(cx2 - s * 0.12f, cy2 + s * 0.55f);
+                jet.lineTo(cx2 - s * 0.20f, cy2 + s * 0.32f);
+                jet.lineTo(cx2 - s * 0.80f, cy2 + s * 0.28f);
+                jet.lineTo(cx2 - s * 0.20f, cy2 + s * 0.05f);
+                jet.close();
+                p.setColor(0xFFEAF7FF);
+                canvas.drawPath(jet, p);
+                p.setColor(0xFF9FD8F5);
+                canvas.drawCircle(cx2, cy2 + s * 0.02f, s * 0.09f, p);
+            } else {                   // robot
+                p.setColor(0xFFB9D9EC);
+                canvas.drawRoundRect(new RectF(cx2 - s * 0.26f, cy2 - s * 0.58f,
+                        cx2 + s * 0.26f, cy2 - s * 0.16f), 6f, 6f, p);
+                canvas.drawRoundRect(new RectF(cx2 - s * 0.40f, cy2 - s * 0.12f,
+                        cx2 + s * 0.40f, cy2 + s * 0.46f), 7f, 7f, p);
+                canvas.drawRect(cx2 - s * 0.60f, cy2 - s * 0.08f, cx2 - s * 0.40f,
+                        cy2 + s * 0.30f, p);
+                canvas.drawRect(cx2 + s * 0.40f, cy2 - s * 0.08f, cx2 + s * 0.60f,
+                        cy2 + s * 0.30f, p);
+                p.setColor(0xFF0E3A57);
+                canvas.drawCircle(cx2 - s * 0.12f, cy2 - s * 0.37f, s * 0.06f, p);
+                canvas.drawCircle(cx2 + s * 0.12f, cy2 - s * 0.37f, s * 0.06f, p);
+                p.setColor(0xFF9FD8F5);
+                canvas.drawRect(cx2 - s * 0.18f, cy2 - s * 0.02f, cx2 + s * 0.18f,
+                        cy2 + s * 0.14f, p);
             }
         }
 

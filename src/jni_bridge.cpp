@@ -94,6 +94,10 @@ JNIEXPORT jint JNICALL Java_com_sohel_icefishing_MainActivity_nativeRefill(JNIEn
     return game().refill() ? 1 : 0;
 }
 
+JNIEXPORT jint JNICALL Java_com_sohel_icefishing_MainActivity_nativeAddWin(JNIEnv*, jobject, jlong amount) {
+    return game().addBonusWin(amount) ? 1 : 0;
+}
+
 JNIEXPORT jlongArray JNICALL Java_com_sohel_icefishing_MainActivity_nativeBets(JNIEnv* env, jobject) {
     jlong v[ice::SPOT_COUNT];
     for (int i = 0; i < ice::SPOT_COUNT; ++i) v[i] = game().betAt(i);

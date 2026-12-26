@@ -65,6 +65,7 @@ public:
     // --- refill --------------------------------------------------------
     bool canRefill() const { return balance_ < REFILL_BELOW; }
     bool refill();                               // +REFILL_AMOUNT when balance < 100
+    bool addBonusWin(long long amount);           // bonus game payout
 
     // --- state ---------------------------------------------------------
     long long balance() const { return balance_; }

@@ -9,9 +9,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-VERSION_CODE=3
-VERSION_NAME="1.2"
-APK_NAME="Sohel_Ice_Fishing_v1_2.apk"
+VERSION_CODE=4
+VERSION_NAME="1.3"
+APK_NAME="Sohel_Ice_Fishing_v1_3.apk"
 
 : "${ANDROID_HOME:?Set ANDROID_HOME to your Android SDK folder}"
 : "${JAVA_HOME:?Set JAVA_HOME to a JDK 17 folder}"

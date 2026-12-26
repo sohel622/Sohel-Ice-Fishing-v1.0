@@ -163,6 +163,12 @@ bool Game::refill() {
     return true;
 }
 
+bool Game::addBonusWin(long long amount) {
+    if (amount <= 0) return false;
+    balance_ += amount;
+    return true;
+}
+
 SpinResult Game::spin() {
     int seg = (int)(nextRand() % (uint32_t)WHEEL_SEGMENTS);
     return resolve(seg);

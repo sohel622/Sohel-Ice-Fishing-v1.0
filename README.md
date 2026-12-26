@@ -1,11 +1,11 @@
-# Sohel Ice Fishing v1.2
+# Sohel Ice Fishing v1.3
 
 A single-player ice wheel game for Android — **free coins only, no real money, no internet, no permissions**.
 
 - Package: `com.sohel.icefishing`
-- Version: 1.2 (versionCode 3)
+- Version: 1.3 (versionCode 4)
 - minSdk 24, targetSdk 34, portrait, fullscreen, arm64-v8a
-- APK: `dist/Sohel_Ice_Fishing_v1_2.apk` (built by the script below)
+- APK: `dist/Sohel_Ice_Fishing_v1_3.apk` (built by the script below)
 
 ## What is in the box
 
@@ -64,6 +64,12 @@ The wheel has **54 segments**:
 - Chip button in the bottom centre cycles 10 -> 50 -> 100 -> 500.
 - The red speaker dot at the left of the history row is the SOUND on/off button.
 
+## Bonus round (1.3)
+
+When the wheel stops on a fish wedge (LIL' BLUES / BIG ORANGES / HUGE REDS) the underwater bonus screen
+opens: 15 fish swim around. Tap one — its prize is revealed (x2, x3, x4, x5, x8, x10, x15, x20, x30,
+HELICOPTER x50, FIGHTER JET x100, ROBOT x250). The bonus coins are the bet on that fish times the prize.
+
 ## Build the APK
 
 Needs: Android SDK with `platforms;android-34`, `build-tools;34.0.0`, `ndk;27.x`, `cmake;3.22.1`,
@@ -94,3 +100,4 @@ the new APK installs over the old one. Raise `VERSION_CODE` in the script for ea
 | 1.0 | 1 | first build: 54-segment wheel, badge, undo/double/all-bonuses, refill, save/load, sounds |
 | 1.1 | 2 | splash screen, picture-style layout, Bengali presenter voice, win feed, menu, fish names LIL' BLUES / BIG ORANGES / HUGE REDS |
 | 1.2 | 3 | the three bet cards now use the supplied card artwork (LIL' BLUES / BIG ORANGES / HUGE REDS), BET amount drawn on the BONUS strip |
+| 1.3 | 4 | underwater bonus round (tap a fish: x2..x250, helicopter / fighter jet / robot prizes), presenter chatter, wheel colours + leaf icons like the reference |

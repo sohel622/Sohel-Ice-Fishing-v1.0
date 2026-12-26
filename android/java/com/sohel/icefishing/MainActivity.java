@@ -1581,9 +1581,6 @@ public class MainActivity extends Activity {
             p.setColor(0xFFEAF7FF);
             canvas.drawText("UNDO", 138f, rUndo.centerY() + 3f, p);
             canvas.drawText("DOUBLE", 222f, rDouble.centerY() + 3f, p);
-            p.setTextSize(7.5f);
-            p.setColor(0xFFCFE9FA);
-            canvas.drawText("CHIP", rChipBtn.centerX(), rChipBtn.bottom + 10f, p);
         }
 
         void drawCircleButton(Canvas canvas, RectF r, boolean enabled) {

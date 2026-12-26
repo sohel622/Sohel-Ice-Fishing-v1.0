@@ -1,0 +1,9 @@
+# build output
+build/
+dist/
+
+# private signing material - never commit this
+keystore/
+*.jks
+*.keystore
+keystore.properties
